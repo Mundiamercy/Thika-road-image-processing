@@ -1,0 +1,113 @@
+import cv2
+import matplotlib.pyplot as plt
+
+image = cv2.imread("thika-road.jpg")
+gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+cv2.imwrite("thika_road_grayscale.jpg", gray)
+
+plt.imshow(gray, cmap='gray')
+plt.title("Thika Road Grayscale")
+plt.show()
+import numpy as np
+
+
+# Part 1: Implementing Convolution
+def manual_convolve2d(image, kernel):
+    """
+    Perform 2D convolution manually.
+    image: 2D numpy array (grayscale image)
+    kernel: 2D numpy array (filter kernel)
+    """
+    # Get dimensions
+    img_h, img_w = image.shape
+    k_h, k_w = kernel.shape
+
+    # Pad the image so output size matches input
+    pad_h, pad_w = k_h // 2, k_w // 2
+    padded_image = np.pad(image, ((pad_h, pad_h), (pad_w, pad_w)), mode='constant')
+
+    # Prepare output
+    output = np.zeros_like(image)
+
+    # Flip kernel (convolution definition)
+    kernel_flipped = np.flipud(np.fliplr(kernel))
+
+    # Perform convolution
+    for i in range(img_h):
+        for j in range(img_w):
+            region = padded_image[i:i + k_h, j:j + k_w]
+            output[i, j] = np.sum(region * kernel_flipped)
+
+    return output
+#Step 2: Test with the Identity Kernel
+# Identity kernel
+identity_kernel = np.array([[0,0,0],
+                            [0,1,0],
+                            [0,0,0]])
+
+# Apply convolution
+identity_result = manual_convolve2d(gray, identity_kernel)
+
+# Display result
+plt.imshow(identity_result, cmap='gray')
+plt.title("Identity Kernel Result")
+plt.show()
+# Step 2.1: Apply Gaussian Smoothing
+# Part 2.1: Image Smoothing
+gaussian_kernel = (1/16) * np.array([[1, 2, 1],
+                                     [2, 4, 2],
+                                     [1, 2, 1]])
+
+gaussian_result = manual_convolve2d(gray, gaussian_kernel)
+
+plt.imshow(gaussian_result, cmap='gray')
+plt.title("Gaussian Smoothing Result")
+plt.show()
+#Step 2.2: Add Noise
+# Add random noise
+noise = np.random.randint(0, 50, gray.shape, dtype='uint8')
+noisy_image = cv2.add(gray, noise)
+
+plt.imshow(noisy_image, cmap='gray')
+plt.title("Noisy Image")
+plt.show()
+#Step 2.3: Smooth the Noisy Image
+smoothed_noisy = manual_convolve2d(noisy_image, gaussian_kernel)
+
+plt.imshow(smoothed_noisy, cmap='gray')
+plt.title("Smoothed Noisy Image")
+plt.show()
+#Step 3.1: Define Sobel Kernels
+# Part 3: Edge Detection with Sobel Operator
+sobel_x = np.array([[-1, 0, 1],
+                    [-2, 0, 2],
+                    [-1, 0, 1]])
+
+sobel_y = np.array([[-1, -2, -1],
+                    [ 0,  0,  0],
+                    [ 1,  2,  1]])
+#Step 3.2: Apply Convolution
+# Apply Sobel filters
+edges_x = manual_convolve2d(gray, sobel_x)
+edges_y = manual_convolve2d(gray, sobel_y)
+# Step 3.3: Combine Results
+# Combine horizontal and vertical edges
+edges_combined = np.sqrt(np.square(edges_x) + np.square(edges_y))
+edges_combined = np.uint8(edges_combined / np.max(edges_combined) * 255)
+
+# Display results
+plt.figure(figsize=(12,4))
+
+plt.subplot(1,3,1)
+plt.imshow(edges_x, cmap='gray')
+plt.title("Sobel X (Vertical Edges)")
+
+plt.subplot(1,3,2)
+plt.imshow(edges_y, cmap='gray')
+plt.title("Sobel Y (Horizontal Edges)")
+
+plt.subplot(1,3,3)
+plt.imshow(edges_combined, cmap='gray')
+plt.title("Combined Sobel Edges")
+
+plt.show()
